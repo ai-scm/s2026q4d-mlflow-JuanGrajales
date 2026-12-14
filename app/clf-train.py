@@ -1,5 +1,6 @@
 """Ruta 1 (sin registry): entrena y guarda el modelo en disco con mlflow."""
 import argparse
+import shutil
 import mlflow.sklearn
 import pandas as pd
 from mlflow.models import infer_signature
@@ -19,4 +20,5 @@ if a.outputTestData:
 
 clf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X_tr, y_tr)   # entrenamiento
 print("accuracy:", clf.score(X_te, y_te))                                          # validación
+shutil.rmtree(a.modelPath, ignore_errors=True)  # permite re-ejecutar sobre un modelo ya guardado
 mlflow.sklearn.save_model(clf, a.modelPath, serialization_format="cloudpickle", signature=infer_signature(X_te, clf.predict_proba(X_te)))

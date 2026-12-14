@@ -1,4 +1,4 @@
-"""Ruta 2 (con registry): tracking + registro + alias Staging."""
+"""Ruta 2 (con registry): tracking + registro; asigna Staging solo a la primera versión."""
 import argparse
 import mlflow
 import mlflow.sklearn
@@ -36,5 +36,9 @@ with mlflow.start_run():
 
 client = mlflow.MlflowClient()
 version = max(int(v.version) for v in client.search_model_versions(f"name='{a.modelName}'"))
-client.set_registered_model_alias(a.modelName, "Staging", version)
-print(f"{a.modelName} v{version} -> alias Staging")
+try:
+    current = client.get_model_version_by_alias(a.modelName, "Staging").version
+    print(f"{a.modelName} v{version} registrada; Staging sigue en v{current} (promueve a mano)")
+except mlflow.exceptions.MlflowException:
+    client.set_registered_model_alias(a.modelName, "Staging", version)
+    print(f"{a.modelName} v{version} -> alias Staging")

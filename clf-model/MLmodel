@@ -17,7 +17,7 @@ is_signature_from_type_hint: false
 mlflow_version: 3.18.1
 model_id: null
 model_size_bytes: 317870
-model_uuid: b89252f5d41e4ec28005a4935b167537
+model_uuid: 0999cbd0744f4d829bbd0dd5be618843
 prompts: null
 signature:
   inputs: '[{"type": "double", "name": "mean radius", "required": true}, {"type":
@@ -48,4 +48,4 @@ signature:
     2]}}]'
   params: null
 type_hint_from_example: false
-utc_time_created: '2026-12-14 02:28:12.492146'
+utc_time_created: '2026-12-14 16:22:17.789027'

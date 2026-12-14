@@ -15,17 +15,28 @@ Solo la exploración de datos es local; todo MLflow corre en Docker.
 Qué pasó: `clf-train.py` entrenó un RandomForest y guardó el modelo en `./clf-model`;
 `mlflow models serve` lo expuso en `:1234/invocations`.
 
-## 2. Ruta con registry 
+## 2. Ruta con registry (~40 min)
+Antes baja la ruta 1 (`down`): ambas usan el puerto 1234.
+
     docker compose up --build
+Espera a que `serve` muestre `Uvicorn running on http://0.0.0.0:1234` (~30 s) y en otra terminal:
+
     ./predict.sh test.csv
 UI de MLflow: http://localhost:8000 (Experiments -> breast-cancer; Models -> clf-model).
-`clf-train-registry.py` registra parámetros, métricas y el modelo, y asigna el alias `Staging`;
-`serve` usa `models:/clf-model@Staging`.
+`:1234` es solo la API de inferencia (no tiene UI; se consulta con `predict.sh`/curl).
+`clf-train-registry.py` registra parámetros, métricas y el modelo, y asigna el alias `Staging`
+solo a la primera versión; `serve` usa `models:/clf-model@Staging`.
 
 ### Ejercicio: versionar y promover
-    docker compose run --rm train python clf-train-registry.py clf-model http://mlflow:8000 --nEstimators 10 --maxDepth 2
-Compara las versiones en la UI. Cambia el alias `Staging` a la v2 desde la UI,
-reinicia `serve` (`docker compose restart serve`) y compara las predicciones.
+1. Entrena una v2 (el stack debe seguir arriba):
+
+        docker compose run --rm train python clf-train-registry.py clf-model http://mlflow:8000 --nEstimators 10 --maxDepth 2
+2. En la UI: Models -> clf-model -> compara v1 y v2 (parámetros y métricas en cada run).
+   `Staging` sigue en v1.
+3. Promueve v2: abre la versión 2 y edita sus *Aliases* para agregar `Staging`.
+   (Alternativa por CLI: `docker compose run --rm train python -c "import mlflow;mlflow.set_tracking_uri('http://mlflow:8000');mlflow.MlflowClient().set_registered_model_alias('clf-model','Staging',2)"`)
+4. Reinicia el serving y espera ~30 s: `docker compose restart serve`, luego `./predict.sh test.csv`
+   y compara con las predicciones de v1.
 
 Limpieza: `docker compose down` (agrega `-v` para borrar el registry).
 
