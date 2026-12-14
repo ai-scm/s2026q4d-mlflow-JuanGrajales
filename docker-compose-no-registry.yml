@@ -1,0 +1,13 @@
+# Ruta sin registry: docker compose -f docker-compose-no-registry.yml up --build
+services:
+  train:
+    build: .
+    command: python clf-train.py /out/clf-model --outputTestData /out/test.csv
+    volumes: ["./:/out"]
+  serve:
+    build: .
+    command: mlflow models serve -m /out/clf-model -p 1234 -h 0.0.0.0 --env-manager local
+    volumes: ["./:/out"]
+    ports: ["1234:1234"]
+    depends_on:
+      train: {condition: service_completed_successfully}

@@ -1,0 +1,34 @@
+# Ruta con registry: docker compose up --build
+services:
+  mlflow:
+    build: .
+    command: >
+      mlflow server --host 0.0.0.0 --port 8000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts
+      --allowed-hosts "mlflow:8000,localhost:8000,127.0.0.1:8000"
+    ports: ["8000:8000"]
+    volumes: ["mlflow-data:/mlflow"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      retries: 30
+
+  train:
+    build: .
+    command: python clf-train-registry.py clf-model http://mlflow:8000 --outputTestData /out/test.csv
+    volumes: ["./:/out"]
+    depends_on:
+      mlflow: {condition: service_healthy}
+
+  serve:
+    build: .
+    command: mlflow models serve -m models:/clf-model@Staging -p 1234 -h 0.0.0.0 --env-manager local
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:8000
+    ports: ["1234:1234"]
+    depends_on:
+      train: {condition: service_completed_successfully}
+
+volumes:
+  mlflow-data:
