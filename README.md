@@ -3,19 +3,19 @@
 Basado en "Machine learning model serving for newbies with MLflow" (M. Patterson).
 Solo la exploración de datos es local; todo MLflow corre en Docker.
 
-## 0. Exploración local (~15 min)
+## 0. Exploración local 
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r explore/requirements.txt
     python explore/explore.py
 
-## 1. Ruta sin registry (~25 min)
+## 1. Ruta sin registry 
     docker compose -f docker-compose-no-registry.yml up --build
     ./predict.sh test.csv          # en otra terminal
     docker compose -f docker-compose-no-registry.yml down
 Qué pasó: `clf-train.py` entrenó un RandomForest y guardó el modelo en `./clf-model`;
 `mlflow models serve` lo expuso en `:1234/invocations`.
 
-## 2. Ruta con registry (~40 min)
+## 2. Ruta con registry 
     docker compose up --build
     ./predict.sh test.csv
 UI de MLflow: http://localhost:8000 (Experiments -> breast-cancer; Models -> clf-model).
@@ -34,15 +34,17 @@ Limpieza: `docker compose down` (agrega `-v` para borrar el registry).
 - Se guarda con `serialization_format="cloudpickle"` porque el formato por defecto (skops) rechaza árboles sklearn.
 
 ## Data lifecycle vs. ciclo de vida del modelo
-| Data lifecycle | Ciclo del modelo | Dónde en el taller |
+Etapas del data lifecycle vistas: **ingesta, montaje, limpieza, análisis y visualización, archivado**.
+
+| Etapa del data lifecycle | Equivalente en el ciclo del modelo | Dónde en el taller |
 |---|---|---|
-| Ingestión | Carga del dataset | `load_breast_cancer()` |
-| Transformación | Split train/test, features | `train_test_split` |
-| Almacenamiento | Artefactos + metadatos | SQLite + artifacts de MLflow |
-| Consumo | Inferencia vía API | `predict.sh` -> `/invocations` |
-| (se mantiene) calidad y linaje | Reproducibilidad: params, métricas, run id | UI de tracking |
-| (nuevo) | Entrenamiento y validación | `fit`, accuracy/f1 |
-| (nuevo) | Registro, versionado, alias | Model Registry, `@Staging` |
-| (nuevo) | Despliegue | `mlflow models serve` en Docker |
-Preguntas para discusión: ¿qué es el "dato versionado" ahora? ¿Qué pasa si el modelo
-se entrena con un sklearn distinto al de serving? ¿Qué equivale a un schema en el modelo (la *signature*)?
+| 1. Ingesta de datos | Carga del dataset | `load_breast_cancer()` |
+| 2. Montaje de datos | Armado de X/y y split train/test | `train_test_split` |
+| 3. Limpieza de datos | Validación de calidad (nulos, tipos, balance de clases) | `explore/explore.py` |
+| 4. Análisis y visualización | Exploración, entrenamiento y evaluación (métricas) | `explore.py`, `fit`, accuracy/f1, UI de MLflow |
+| 5. Archivado de datos | Registro y versionado de artefactos, métricas y modelo | SQLite + artifacts, Model Registry, `@Staging` |
+
+Lo que **se amplía** al pasar de datos a modelos (más allá del data lifecycle):
+- Despliegue: `mlflow models serve` en Docker.
+- Consumo/inferencia vía API: `predict.sh` -> `/invocations`.
+- Reproducibilidad: params, métricas y run id en la UI de tracking.
